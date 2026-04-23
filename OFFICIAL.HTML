@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CSMC PMJAY Smart Scanner</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --dark-navy: #0a192f;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a192f 0%, #112240 100%);
+            color: #e6f1ff;
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Top Bar with Logos */
+        .official-header {
+            background: rgba(2, 12, 27, 0.9);
+            padding: 15px;
+            border-bottom: 2px solid var(--neon-blue);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+        }
+
+        .logo-img {
+            height: 50px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.5));
+        }
+
+        .scanner-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            border-radius: 20px;
+            margin-top: 20px;
+            padding: 15px;
+            overflow: hidden;
+        }
+
+        #reader {
+            border: 2px solid var(--neon-blue) !important;
+            border-radius: 15px;
+            background: #000;
+        }
+
+        /* Buttons Styling */
+        .btn-tech {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+            margin: 5px;
+            flex: 1;
+        }
+
+        .btn-tech:hover {
+            background: var(--neon-blue);
+            color: var(--dark-navy);
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        /* Data Table Tech Look */
+        .data-card {
+            background: rgba(17, 34, 64, 0.8);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            border-left: 4px solid var(--neon-blue);
+        }
+
+        .stats-box {
+            font-size: 1.2rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .table-dark-custom {
+            background: transparent;
+            color: #ccd6f6;
+            font-size: 14px;
+        }
+
+        .badge-id {
+            background: var(--neon-blue);
+            color: var(--dark-navy);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="official-header">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+        <img src="https://hpr.abdm.gov.in/assets/img/pmjay_logo.png" alt="PMJAY" class="logo-img">
+        
+        <div class="text-center">
+            <h6 class="mb-0 fw-bold" style="letter-spacing: 1px;">CSMC HEALTH DEPT.</h6>
+            <small style="color: var(--neon-blue);">Smart Sorting Pro v3.0</small>
+        </div>
+
+        <img src="https://aurangabad.gov.in/wp-content/themes/pith-child/images/emblem-dark.png" alt="CSMC" class="logo-img">
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="scanner-container text-center">
+                <div id="reader"></div>
+                
+                <div class="mt-3">
+                    <div class="stats-box mb-3">
+                        <i class="fas fa-microchip me-2"></i>स्कॅन डेटा: <span id="count">0</span>
+                    </div>
+                    
+                    <div class="d-flex flex-wrap">
+                        <button class="btn btn-tech" onclick="startScanner()">
+                            <i class="fas fa-video me-1"></i> सुरू करा
+                        </button>
+                        <button class="btn btn-tech" style="border-color: #4ade80; color: #4ade80;" onclick="downloadExcel()">
+                            <i class="fas fa-file-excel me-1"></i> EXCEL
+                        </button>
+                        <button class="btn btn-tech" style="border-color: #ff4d4d; color: #ff4d4d;" onclick="clearData()">
+                            <i class="fas fa-sync-alt me-1"></i> रिसेट
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="data-card mb-5">
+                <h5 class="mb-4 text-uppercase" style="color: var(--neon-blue); font-size: 16px;">
+                    <i class="fas fa-database me-2"></i>रिअल-टाइम रेकॉर्ड्स
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-dark-custom">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--neon-blue);">
+                                <th>नाव</th>
+                                <th>पत्ता / मोबाईल</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody">
+                            <tr>
+                                <td colspan="2" class="text-center py-4 text-muted small">स्कॅनिंग प्रलंबित आहे...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let masterData = [];
+    const html5QrCode = new Html5Qrcode("reader");
+
+    async function startScanner() {
+        const config = { 
+            fps: 20, 
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0 
+        };
+        
+        try {
+            await html5QrCode.start(
+                { facingMode: "environment" }, 
+                config,
+                (decodedText) => {
+                    processData(decodedText);
+                    if(navigator.vibrate) navigator.vibrate([50, 30, 50]);
+                }
+            );
+        } catch (err) {
+            alert("Security Error: कॅमेरा सुरू करण्यासाठी HTTPS आवश्यक आहे.");
+        }
+    }
+
+    function processData(text) {
+        let delimiter = text.includes('|') ? '|' : ',';
+        let parts = text.split(delimiter);
+
+        let person = {
+            "PMJAY ID": parts[0]?.trim() || "NA",
+            "नाव": parts[1]?.trim() || "NA",
+            "पत्ता": (parts[2]?.trim() || "") + " " + (parts[3]?.trim() || ""),
+            "मोबाईल": parts[4]?.trim() || "NA",
+            "Family ID": parts[5]?.trim() || "NA"
+        };
+
+        if (person["PMJAY ID"] !== "NA" && !masterData.some(d => d["PMJAY ID"] === person["PMJAY ID"])) {
+            masterData.push(person);
+            document.getElementById('count').innerText = masterData.length;
+            renderTable();
+        }
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('tbody');
+        if (masterData.length === 0) return;
+        
+        tbody.innerHTML = masterData.map(d => `
+            <tr style="border-bottom: 1px solid rgba(0, 242, 255, 0.1);">
+                <td>
+                    <div class="fw-bold" style="color: var(--neon-blue);">${d["नाव"]}</div>
+                    <span class="badge badge-id">${d["PMJAY ID"]}</span>
+                </td>
+                <td>
+                    <div><i class="fas fa-phone-alt me-1 small"></i> ${d["मोबाईल"]}</div>
+                    <small class="text-muted text-truncate d-inline-block" style="max-width: 150px;">${d["पत्ता"]}</small>
+                </td>
+            </tr>
+        `).reverse().join('');
+    }
+
+    function downloadExcel() {
+        if(masterData.length === 0) return alert("आधी काही कार्ड स्कॅन करा!");
+        const ws = XLSX.utils.json_to_sheet(masterData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "PMJAY_Scanned_Data");
+        XLSX.writeFile(wb, "CSMC_PMJAY_Report.xlsx");
+    }
+
+    function clearData() {
+        if(confirm("सावधान! सर्व स्कॅन डेटा नष्ट होईल. पुढे जायचे?")) {
+            masterData = [];
+            document.getElementById('count').innerText = "0";
+            tbody.innerHTML = '<tr><td colspan="2" class="text-center py-4 text-muted small">स्कॅनिंग प्रलंबित आहे...</td></tr>';
+        }
+    }
+</script>
+
+</body>
+</html>
